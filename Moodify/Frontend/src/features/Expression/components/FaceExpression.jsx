@@ -34,10 +34,10 @@ export default function FaceExpression({ onClick = () => {} }) {
   }
   
   return (
-    <div style={{ textAlign: "center" }}>
+    <div style={{display:"flex",gap:"20px", flexDirection:"column" , alignItems:"center" , position:"absolute",top:"50%",transform:"translateY(-50%)",left:"10%" , border:"1px solid #444", paddingBlock:"15px",paddingInline:"10px", borderRadius:"12px" , boxShadow:"1px 1px 5px 2px #0f0f0f"}}>
       <video
         ref={videoRef}
-        style={{ width: "400px", borderRadius: "12px" }}
+        style={{ width: "270px", borderRadius: "12px"}}
         playsInline
       />
       <h2>{expression}</h2>

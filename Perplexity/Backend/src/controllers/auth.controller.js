@@ -19,12 +19,14 @@ export async function register(req, res) {
 
   const user = await userModel.create({ username, email, password });
 
-  const emailVerificationToken = jwt.sign(
+  const token = jwt.sign(
     {
       email: user.email,
     },
     process.env.JWT_SECRET,
   );
+
+  res.cookie("token", token);
 
   await sendMail({
     to: email,
@@ -32,7 +34,7 @@ export async function register(req, res) {
     text: "Welcome to the perplexity family! We're excited to have you on board. If you have any questions or need assistance, feel free to reach out to our support team.",
     html: `<h1>Welcome to the perplexity</h1><p>We're excited to have you on board. If you have any questions or need assistance, feel free to reach out to our support team.</p>
     <p>Click the link below to verify your email address:</p>
-    <a href="http://localhost:3000/api/auth/verify-email?token=${emailVerificationToken}">Verify Email</a>
+    <a href="http://localhost:3000/api/auth/verify-email?token=${token}">Verify Email</a>
     <p>best regards</p>
     <p>perplexity team</p>
     `,
@@ -101,24 +103,24 @@ export async function login(req, res) {
   });
 }
 
-export async function getMe(req,res){
-  const userId = req.user.id
+export async function getMe(req, res) {
+  const userId = req.user.id;
 
-  const user = await userModel.findById(userId)
+  const user = await userModel.findById(userId);
 
-  if(!user){
+  if (!user) {
     return res.status(404).json({
-      message:"user ntp found",
-      success:false,
-      err:"user not found"
-    })
+      message: "user ntp found",
+      success: false,
+      err: "user not found",
+    });
   }
 
   res.status(200).json({
-    message:"user data",
-    success:true,
-    user
-  })
+    message: "user data",
+    success: true,
+    user,
+  });
 }
 
 export async function verifyEmail(req, res) {
@@ -147,3 +149,53 @@ export async function verifyEmail(req, res) {
 
   res.send(html);
 }
+
+export async function resendEmail(req, res) {
+  const token = req.cookies.token;
+
+  if (!token) {
+    return res.status(400).json({
+      message: "invalid token",
+      success: false,
+      err: "invalid token",
+    });
+  }
+
+  const { email } = req.body;
+
+  const user = await userModel.findOne({email})
+
+  if (!user) {
+    return res.status(404).json({
+      message: "user not found",
+      success: false,
+      err: "user not found",
+    });
+  }
+
+  if (user.verified) {
+    return res.status(200).json({
+      message: "user already verified",
+    });
+  }
+
+  await sendMail({
+    to: user.email,
+    subject: "Welcome to the perplexity",
+    text: "Welcome to the perplexity family! We're excited to have you on board. If you have any questions or need assistance, feel free to reach out to our support team.",
+    html: `<h1>Welcome to the perplexity</h1><p>We're excited to have you on board. If you have any questions or need assistance, feel free to reach out to our support team.</p>
+    <p>Click the link below to verify your email address:</p>
+    <a href="http://localhost:3000/api/auth/verify-email?token=${token}">Verify Email</a>
+    <p>best regards</p>
+    <p>perplexity team</p>
+    `,
+  });
+
+  return res.status(200).json({
+    message: "email was sent",
+    success: true,
+    user,
+  });
+}
+
+  
